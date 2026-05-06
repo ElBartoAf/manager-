@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Футбольний Менеджер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#1a6b30;--green-light:#2d8a42;--green-mid:#245e2f;
+  --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#242424;--surface3:#2e2e2e;
+  --border:#333;--border2:#404040;
+  --text:#f0f0f0;--text2:#aaa;--text3:#666;
+  --gold:#e8b84b;--gold2:#c99a30;
+  --blue:#3b82f6;--purple:#8b5cf6;--red:#ef4444;--orange:#f97316;
+  --radius:10px;--radius-lg:14px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:1rem}
+h1,h2,h3,.label{font-family:'Syne',sans-serif}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.wrap{max-width:1040px;margin:0 auto}
+
+/* HEADER */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:8px;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.header-left{display:flex;align-items:center;gap:14px}
+.club-badge{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green-light));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#fff;border:2px solid var(--green-light)}
+.title{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.subtitle{font-size:12px;color:var(--text2);margin-top:1px}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 12px;font-size:12px;color:var(--text2)}
+.badge span{font-weight:600;color:var(--text);font-family:'Syne',sans-serif}
+.badge.gold{border-color:var(--gold2);background:#1c1800}
+.badge.gold span{color:var(--gold)}
+
+/* TABS */
+.tabs{display:flex;gap:2px;margin-bottom:1rem;background:var(--surface);border-radius:var(--radius);padding:3px;width:fit-content}
+.tab{padding:6px 16px;font-size:13px;border:none;background:none;cursor:pointer;color:var(--text2);border-radius:8px;font-family:'DM Sans',sans-serif;transition:all .2s}
+.tab.active{background:var(--surface3);color:var(--text);font-weight:500}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* MAIN LAYOUT */
+.main{display:grid;grid-template-columns:1fr 300px;gap:1rem}
+@media(max-width:720px){.main{grid-template-columns:1fr}}
+
+/* FORMATION */
+.formation-row{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.formation-row .flabel{font-size:11px;color:var(--text3);font-family:'Syne',sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.fmn-btn{padding:4px 11px;font-size:11px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif;transition:all .2s}
+.fmn-btn:hover{border-color:var(--border2);color:var(--text)}
+.fmn-btn.active{background:var(--green);color:#fff;border-color:var(--green-light)}
+
+/* FIELD */
+.field-wrap{background:var(--green-mid);border-radius:var(--radius-lg);padding:1rem;position:relative;min-height:420px;border:1px solid #1a4d22;overflow:hidden}
+.field-wrap::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(0,0,0,.06) 40px,rgba(0,0,0,.06) 41px);pointer-events:none}
+.field-wrap svg{position:absolute;inset:0;width:100%;height:100%;border-radius:var(--radius-lg);pointer-events:none}
+#fieldContent{position:relative;z-index:1}
+.fm-row{display:flex;justify-content:center;gap:10px;margin-bottom:8px}
+.player-slot{width:72px;cursor:pointer;text-align:center}
+.player-circle{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;font-size:11px;font-weight:600;border:2px solid rgba(255,255,255,.2);transition:transform .15s,box-shadow .15s;position:relative;font-family:'Syne',sans-serif}
+.player-circle:hover{transform:scale(1.1);box-shadow:0 0 14px rgba(255,255,255,.25)}
+.player-circle.filled{background:#f0f0f0;color:#111}
+.player-circle.gk{background:var(--gold);color:#111}
+.player-circle.empty{background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);border-style:dashed;border-color:rgba(255,255,255,.25)}
+.player-circle.captain-c::after{content:'C';position:absolute;top:-5px;left:-5px;width:16px;height:16px;background:var(--gold);border-radius:50%;font-size:8px;color:#111;display:flex;align-items:center;justify-content:center;font-weight:700}
+.player-name{font-size:9px;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70px}
+.player-price{font-size:9px;color:rgba(255,255,255,.45)}
+.pos-badge{position:absolute;top:-4px;right:-4px;width:15px;height:15px;border-radius:50%;font-size:7px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.pos-gk{background:var(--gold);color:#111}
+.pos-def{background:var(--blue);color:#fff}
+.pos-mid{background:var(--purple);color:#fff}
+.pos-fwd{background:var(--red);color:#fff}
+.field-label{font-size:9px;color:rgba(255,255,255,.25);text-align:center;margin-top:8px;font-family:'Syne',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+
+/* SIDEBAR SECTIONS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.9rem;margin-bottom:.8rem}
+.card-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;font-family:'Syne',sans-serif}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)}
+.stat-row:last-child{border-bottom:none}
+.stat-label{font-size:12px;color:var(--text2)}
+.stat-val{font-size:12px;font-weight:500;color:var(--text)}
+
+/* FILTERS */
+.filter-row{display:flex;gap:4px;margin-bottom:7px;flex-wrap:wrap}
+.filter-btn{padding:3px 9px;font-size:11px;border:1px solid var(--border);border-radius:20px;cursor:pointer;background:transparent;color:var(--text2);transition:all .15s}
+.filter-btn:hover{border-color:var(--border2);color:var(--text)}
+.filter-btn.active{background:var(--surface3);color:var(--text);border-color:var(--border2)}
+
+/* LEAGUE FILTER */
+.league-filter{display:flex;gap:4px;margin-bottom:7px;flex-wrap:wrap}
+.league-btn{padding:3px 9px;font-size:10px;border:1px solid var(--border);border-radius:20px;cursor:pointer;background:transparent;color:var(--text2);transition:all .15s;font-weight:500}
+.league-btn:hover{color:var(--text)}
+.league-btn.active{color:#fff}
+.league-btn[data-league="EPL"].active{background:#38003c;border-color:#7b2d8b}
+.league-btn[data-league="LaLiga"].active{background:#cf0c1c;border-color:#e33}
+.league-btn[data-league="Ligue1"].active{background:#091c3e;border-color:#3a5ba0}
+.league-btn[data-league="Bundesliga"].active{background:#d20515;border-color:#e33}
+.league-btn[data-league="SerieA"].active{background:#024494;border-color:#1b6cb5}
+.league-btn[data-league="UCL"].active{background:#0c2461;border-color:#4a6fa5}
+.league-btn[data-league="UPL"].active{background:#003087;border-color:#2255a4}
+
+/* SEARCH */
+.search-row{margin-bottom:7px}
+.search-input{width:100%;padding:6px 10px;font-size:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s}
+.search-input::placeholder{color:var(--text3)}
+.search-input:focus{border-color:var(--border2)}
+
+/* SORT */
+.sort-row{display:flex;gap:4px;margin-bottom:7px;flex-wrap:wrap}
+.sort-btn{padding:3px 8px;font-size:10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;background:transparent;color:var(--text2);transition:all .15s}
+.sort-btn:hover{color:var(--text)}
+.sort-btn.active{background:var(--surface3);color:var(--text);border-color:var(--border2)}
+
+/* PLAYER LIST */
+.player-list{max-height:240px;overflow-y:auto}
+.pl-item{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+.pl-item:last-child{border-bottom:none}
+.pl-item:hover{background:var(--surface2);margin:0 -4px;padding:5px 4px;border-radius:6px}
+.pl-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;font-family:'Syne',sans-serif}
+.pl-info{flex:1;min-width:0}
+.pl-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.pl-meta{font-size:10px;color:var(--text2)}
+.pl-price{font-size:12px;font-weight:600;white-space:nowrap;color:var(--gold);font-family:'Syne',sans-serif}
+.pl-add{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;color:var(--text2);transition:all .15s}
+.pl-add:hover{background:var(--surface3);border-color:var(--border2);color:var(--text)}
+.pl-add:disabled{color:var(--green-light);cursor:default;border-color:var(--green)}
+
+/* STARS */
+.stars{display:inline-flex;gap:1px}
+.star{color:var(--border2);font-size:10px}.star.on{color:var(--gold)}
+
+/* LEAGUE BADGE in list */
+.league-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px;vertical-align:middle}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(3px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:1.25rem;width:300px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.modal-title{font-size:16px;font-weight:700;font-family:'Syne',sans-serif}
+.modal-close{background:none;border:1px solid var(--border);cursor:pointer;font-size:14px;color:var(--text2);width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:var(--surface2)}
+.remove-btn{width:100%;padding:8px;margin-top:.7rem;border:1px solid #3d1515;border-radius:8px;background:transparent;cursor:pointer;font-size:12px;color:var(--red);font-family:'DM Sans',sans-serif;transition:background .2s}
+.remove-btn:hover{background:#1a0808}
+.captain-btn{width:100%;padding:8px;margin-top:5px;border:1px solid #3d3000;border-radius:8px;background:transparent;cursor:pointer;font-size:12px;color:var(--gold2);font-family:'DM Sans',sans-serif;transition:background .2s}
+.captain-btn.active-cap{background:#1c1500;border-color:var(--gold2)}
+.captain-btn:hover{background:#1c1500}
+
+/* STATS TAB */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:1rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:.9rem;text-align:center}
+.stat-card .sc-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;font-family:'Syne',sans-serif;margin-bottom:4px}
+.stat-card .sc-val{font-size:26px;font-weight:700;font-family:'Syne',sans-serif;color:var(--text)}
+.progress-bar{height:4px;background:var(--surface3);border-radius:2px;margin:4px 0 8px}
+.progress-fill{height:100%;border-radius:2px;transition:width .4s}
+
+/* MATCH TAB */
+.match-score{font-size:32px;font-weight:700;text-align:center;margin:.6rem 0;font-family:'Syne',sans-serif;letter-spacing:-1px}
+.sim-btn{width:100%;padding:10px;background:var(--green);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;font-family:'Syne',sans-serif;letter-spacing:.03em;transition:background .2s}
+.sim-btn:hover{background:var(--green-light)}
+.sim-btn:disabled{background:var(--surface3);color:var(--text3);cursor:default}
+.events-log{max-height:150px;overflow-y:auto;margin-top:.7rem}
+.event-row{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:11px;color:var(--text2);border-bottom:1px solid var(--border)}
+.event-row:last-child{border-bottom:none}
+.event-min{min-width:28px;font-weight:600;color:var(--text);font-family:'Syne',sans-serif}
+.opp-card{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;margin-bottom:4px;border:1px solid transparent;transition:all .15s}
+.opp-card:hover{background:var(--surface2)}
+.opp-card.selected{background:var(--surface2);border-color:var(--border2)}
+.opp-logo{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:'Syne',sans-serif;flex-shrink:0}
+.match-result-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px}
+.match-result-row:last-child{border-bottom:none}
+.win{color:#4ade80}.loss{color:var(--red)}.draw{color:var(--text2)}
+
+/* RESPONSIVE */
+@media(max-width:480px){.main{grid-template-columns:1fr}.badges{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="header-left">
+      <div class="club-badge">FC</div>
+      <div>
+        <div class="title">Мій Клуб</div>
+        <div class="subtitle" id="headerSubtitle">0 / 11 гравців · Обери склад</div>
+      </div>
+    </div>
+    <div class="badges">
+      <div class="badge">Бюджет: <span id="budgetLeft">$200.0M</span></div>
+      <div class="badge gold">Очки: <span id="totalPoints">0</span></div>
+      <div class="badge">Рейтинг: <span id="headerRating">—</span></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('squad',this)">⚽ Склад</button>
+    <button class="tab" onclick="switchTab('stats',this)">📊 Статистика</button>
+    <button class="tab" onclick="switchTab('match',this)">🏟 Матч</button>
+  </div>
+
+  <!-- SQUAD TAB -->
+  <div id="tab-squad" class="tab-panel active">
+    <div class="main">
+      <div>
+        <div class="formation-row">
+          <span class="flabel">Схема:</span>
+          <button class="fmn-btn active" onclick="setFormation('4-3-3',this)">4-3-3</button>
+          <button class="fmn-btn" onclick="setFormation('4-4-2',this)">4-4-2</button>
+          <button class="fmn-btn" onclick="setFormation('3-5-2',this)">3-5-2</button>
+          <button class="fmn-btn" onclick="setFormation('5-3-2',this)">5-3-2</button>
+          <button class="fmn-btn" onclick="setFormation('4-2-3-1',this)">4-2-3-1</button>
+        </div>
+        <div class="field-wrap">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(255,255,255,.1)" stroke-width=".4"/>
+            <circle cx="50" cy="50" r="15" fill="none" stroke="rgba(255,255,255,.1)" stroke-width=".4"/>
+            <rect x="30" y="2" width="40" height="16" fill="none" stroke="rgba(255,255,255,.1)" stroke-width=".4"/>
+            <rect x="30" y="82" width="40" height="16" fill="none" stroke="rgba(255,255,255,.1)" stroke-width=".4"/>
+            <rect x="40" y="2" width="20" height="7" fill="none" stroke="rgba(255,255,255,.1)" stroke-width=".4"/>
+            <rect x="40" y="91" width="20" height="7" fill="none" stroke="rgba(255,255,255,.1)" stroke-width=".4"/>
+            <circle cx="50" cy="50" r="1" fill="rgba(255,255,255,.25)"/>
+            <circle cx="50" cy="12" r=".6" fill="rgba(255,255,255,.25)"/>
+            <circle cx="50" cy="88" r=".6" fill="rgba(255,255,255,.25)"/>
+          </svg>
+          <div id="fieldContent"></div>
+          <div class="field-label">Натисни на порожній слот або гравця</div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">Команда</div>
+          <div class="stat-row"><span class="stat-label">Гравці</span><span class="stat-val" id="statPlayers">0 / 11</span></div>
+          <div class="stat-row"><span class="stat-label">Витрачено</span><span class="stat-val" id="statSpent">$0.0M</span></div>
+          <div class="stat-row"><span class="stat-label">Сер. рейтинг</span><span class="stat-val" id="statRating">—</span></div>
+          <div class="stat-row"><span class="stat-label">Атака</span><span class="stat-val" id="statAtk">—</span></div>
+          <div class="stat-row"><span class="stat-label">Захист</span><span class="stat-val" id="statDef">—</span></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Трансфери</div>
+          <div class="search-row"><input class="search-input" id="searchInput" placeholder="🔍  Пошук гравця або клубу…" oninput="renderPlayerList()"></div>
+          <div class="filter-row">
+            <button class="filter-btn active" data-pos="all" onclick="filterPos('all',this)">Всі</button>
+            <button class="filter-btn" data-pos="GK" onclick="filterPos('GK',this)">ВРТ</button>
+            <button class="filter-btn" data-pos="DEF" onclick="filterPos('DEF',this)">ЗАХ</button>
+            <button class="filter-btn" data-pos="MID" onclick="filterPos('MID',this)">ПЗ</button>
+            <button class="filter-btn" data-pos="FWD" onclick="filterPos('FWD',this)">НАП</button>
+          </div>
+          <div class="league-filter" id="leagueFilter">
+            <button class="league-btn active" data-league="all" onclick="filterLeague('all',this)">Всі</button>
+            <button class="league-btn" data-league="EPL" onclick="filterLeague('EPL',this)">АПЛ</button>
+            <button class="league-btn" data-league="LaLiga" onclick="filterLeague('LaLiga',this)">Ла Ліга</button>
+            <button class="league-btn" data-league="Ligue1" onclick="filterLeague('Ligue1',this)">Ліга 1</button>
+            <button class="league-btn" data-league="Bundesliga" onclick="filterLeague('Bundesliga',this)">Бундес.</button>
+            <button class="league-btn" data-league="SerieA" onclick="filterLeague('SerieA',this)">Серія А</button>
+            <button class="league-btn" data-league="UCL" onclick="filterLeague('UCL',this)">ЛЧ</button>
+            <button class="league-btn" data-league="UPL" onclick="filterLeague('UPL',this)">УПЛ</button>
+          </div>
+          <div class="sort-row">
+            <button class="sort-btn active" data-sort="name" onclick="setSort('name',this)">Ім'я</button>
+            <button class="sort-btn" data-sort="price" onclick="setSort('price',this)">Ціна ↓</button>
+            <button class="sort-btn" data-sort="rating" onclick="setSort('rating',this)">Рейтинг ↓</button>
+            <button class="sort-btn" data-sort="pts" onclick="setSort('pts',this)">Очки ↓</button>
+          </div>
+          <div class="player-list" id="playerList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS TAB -->
+  <div id="tab-stats" class="tab-panel">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="sc-label">Очки</div><div class="sc-val" id="s-pts">0</div></div>
+      <div class="stat-card"><div class="sc-label">Гравців</div><div class="sc-val" id="s-count">0/11</div></div>
+      <div class="stat-card"><div class="sc-label">Рейтинг</div><div class="sc-val" id="s-rating">—</div></div>
+      <div class="stat-card"><div class="sc-label">Атака</div><div class="sc-val" id="s-atk">—</div></div>
+      <div class="stat-card"><div class="sc-label">Захист</div><div class="sc-val" id="s-def">—</div></div>
+      <div class="stat-card"><div class="sc-label">Витрачено</div><div class="sc-val" id="s-spent">$0M</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="card">
+        <div class="card-title">Позиційний баланс</div>
+        <div id="posBalance"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Ліги у складі</div>
+        <div id="leagueBalance"></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+      <div class="card">
+        <div class="card-title">Топ-5 за очками</div>
+        <div id="topPlayers"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Клуби у складі</div>
+        <div id="clubStats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MATCH TAB -->
+  <div id="tab-match" class="tab-panel">
+    <div class="main">
+      <div>
+        <div class="card">
+          <div class="card-title">Симулятор матчу</div>
+          <div id="matchInfo" style="font-size:12px;color:var(--text2);margin-bottom:8px">Заповни склад щоб зіграти</div>
+          <div class="match-score" id="matchScore" style="display:none">0 — 0</div>
+          <div style="margin:8px 0">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:2px"><span>Атака команди</span><span id="atkBarVal">—</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="atkBar" style="width:0%;background:var(--red)"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:2px"><span>Захист команди</span><span id="defBarVal">—</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="defBar" style="width:0%;background:var(--blue)"></div></div>
+          </div>
+          <button class="sim-btn" id="simBtn" onclick="simulateMatch()" disabled>Зіграти матч</button>
+          <div class="events-log" id="eventsLog"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Останні матчі</div>
+          <div id="matchHistory" style="font-size:12px;color:var(--text2)">Ще не зіграно</div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">Оберіть суперника</div>
+          <div id="opponentList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="playerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalName">Гравець</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ========== DATA ==========
+const LEAGUE_COLORS = {
+  EPL:'#7b2d8b', LaLiga:'#cf0c1c', Ligue1:'#3a5ba0',
+  Bundesliga:'#d20515', SerieA:'#024494', UCL:'#1a3a7c', UPL:'#003087'
+};
+const LEAGUE_NAMES = {
+  EPL:'АПЛ', LaLiga:'Ла Ліга', Ligue1:'Ліга 1',
+  Bundesliga:'Бундесліга', SerieA:'Серія А', UCL:'Ліга Чемпіонів', UPL:'УПЛ'
+};
+
+const PLAYERS = [
+  // ===== GOALKEEPERS =====
+  {id:1,  name:'Алісон',      club:'Ліверпуль',  pos:'GK',  league:'EPL',        price:7.0,  rating:8.7, pts:55, atk:22, def:93},
+  {id:2,  name:'Едерсон',     club:'Ман Сіті',   pos:'GK',  league:'EPL',        price:7.0,  rating:8.6, pts:52, atk:20, def:91},
+  {id:3,  name:'Де Геа',      club:'Фіорентіна', pos:'GK',  league:'SerieA',     price:5.5,  rating:8.2, pts:44, atk:18, def:87},
+  {id:4,  name:'Облак',       club:'Атлетіко',   pos:'GK',  league:'LaLiga',     price:7.5,  rating:8.8, pts:58, atk:19, def:94},
+  {id:5,  name:'Куртуа',      club:'Реал Мадрид',pos:'GK',  league:'LaLiga',     price:8.0,  rating:9.0, pts:62, atk:21, def:95},
+  {id:6,  name:'Тер Штеген',  club:'Барселона',  pos:'GK',  league:'LaLiga',     price:7.5,  rating:8.7, pts:56, atk:20, def:92},
+  {id:7,  name:'Мане',        club:'ПСЖ',        pos:'GK',  league:'Ligue1',     price:5.0,  rating:8.0, pts:42, atk:17, def:86},
+  {id:8,  name:'Нойєр',       club:'Баварія',    pos:'GK',  league:'Bundesliga', price:7.0,  rating:8.5, pts:50, atk:21, def:90},
+  {id:9,  name:'Трубін',      club:'Бенфіка',    pos:'GK',  league:'UCL',        price:5.5,  rating:7.8, pts:44, atk:18, def:84},
+  {id:10, name:'Лунін',       club:'Реал Мадрид',pos:'GK',  league:'LaLiga',     price:5.0,  rating:7.9, pts:40, atk:17, def:83},
+  {id:11, name:'Бущан',       club:'Динамо',     pos:'GK',  league:'UPL',        price:4.0,  rating:7.4, pts:35, atk:15, def:79},
+
+  // ===== DEFENDERS =====
+  {id:20, name:'Александер-Арнольд',club:'Ліверп.',pos:'DEF',league:'EPL',       price:9.0,  rating:9.0, pts:88, atk:82, def:84},
+  {id:21, name:'Тrent',       club:'Ліверпуль',  pos:'DEF', league:'EPL',        price:8.5,  rating:8.8, pts:82, atk:79, def:82},
+  {id:22, name:'Рюдігер',     club:'Реал Мадрид',pos:'DEF', league:'LaLiga',     price:6.5,  rating:8.5, pts:68, atk:45, def:87},
+  {id:23, name:'Алаба',       club:'Реал Мадрид',pos:'DEF', league:'LaLiga',     price:7.0,  rating:8.6, pts:70, atk:52, def:88},
+  {id:24, name:'Карвахаль',   club:'Реал Мадрид',pos:'DEF', league:'LaLiga',     price:7.5,  rating:8.7, pts:72, atk:68, def:85},
+  {id:25, name:'Вінісіус DEF',club:'Реал Мадрид',pos:'DEF', league:'LaLiga',     price:6.0,  rating:8.2, pts:60, atk:55, def:82},
+  {id:26, name:'Данілу',      club:'Ювентус',    pos:'DEF', league:'SerieA',     price:5.5,  rating:8.0, pts:58, atk:50, def:82},
+  {id:27, name:'Тіаго Сілва', club:'Флумін.',    pos:'DEF', league:'UCL',        price:5.0,  rating:8.3, pts:60, atk:35, def:88},
+  {id:28, name:'Рафаель Варан',club:'Ман Юнайтед',pos:'DEF',league:'EPL',        price:6.5,  rating:8.4, pts:62, atk:38, def:88},
+  {id:29, name:'Бенжамен Павар',club:'Інтер',    pos:'DEF', league:'SerieA',     price:6.0,  rating:8.1, pts:58, atk:48, def:83},
+  {id:30, name:'Ахрав Хакімі',club:'ПСЖ',        pos:'DEF', league:'Ligue1',     price:9.5,  rating:9.0, pts:85, atk:80, def:83},
+  {id:31, name:'Кімміх',      club:'Баварія',    pos:'DEF', league:'Bundesliga', price:9.0,  rating:9.0, pts:86, atk:78, def:84},
+  {id:32, name:'Робертсон',   club:'Ліверпуль',  pos:'DEF', league:'EPL',        price:7.5,  rating:8.6, pts:74, atk:70, def:83},
+  {id:33, name:'Зінченко',    club:'Арсенал',    pos:'DEF', league:'EPL',        price:7.0,  rating:8.3, pts:72, atk:66, def:82},
+  {id:34, name:'Забарний',    club:'Борнмут',    pos:'DEF', league:'EPL',        price:6.0,  rating:7.9, pts:58, atk:38, def:82},
+  {id:35, name:'Матвієнко',   club:'Шахтар',     pos:'DEF', league:'UPL',        price:4.5,  rating:7.6, pts:50, atk:36, def:78},
+  {id:36, name:'Коштер',      club:'Баварія',    pos:'DEF', league:'Bundesliga', price:6.5,  rating:8.3, pts:64, atk:42, def:85},
+  {id:37, name:'Де Сандро',   club:'Аталанта',   pos:'DEF', league:'SerieA',     price:5.5,  rating:7.9, pts:55, atk:50, def:80},
+  {id:38, name:'Менді',       club:'Реал Мадрид',pos:'DEF', league:'LaLiga',     price:6.0,  rating:8.0, pts:58, atk:55, def:81},
+  {id:39, name:'Тіло',        club:'Манчестер Сіті',pos:'DEF',league:'EPL',      price:8.0,  rating:8.5, pts:70, atk:60, def:86},
+
+  // ===== MIDFIELDERS =====
+  {id:50, name:'Модріч',      club:'Реал Мадрид',pos:'MID', league:'LaLiga',     price:9.5,  rating:9.1, pts:88, atk:82, def:72},
+  {id:51, name:'Де Брюйне',   club:'Ман Сіті',   pos:'MID', league:'EPL',        price:13.0, rating:9.5, pts:102,atk:94, def:68},
+  {id:52, name:'Педрі',       club:'Барселона',  pos:'MID', league:'LaLiga',     price:11.0, rating:9.2, pts:92, atk:87, def:75},
+  {id:53, name:'Фоден',       club:'Ман Сіті',   pos:'MID', league:'EPL',        price:11.5, rating:9.3, pts:95, atk:90, def:66},
+  {id:54, name:'Тоні Кросс',  club:'Реал Мадрид',pos:'MID', league:'LaLiga',     price:10.0, rating:9.2, pts:90, atk:85, def:73},
+  {id:55, name:'Гаві',        club:'Барселона',  pos:'MID', league:'LaLiga',     price:10.0, rating:9.0, pts:88, atk:83, def:74},
+  {id:56, name:'Кантель',     club:'Манч. Сіті', pos:'MID', league:'EPL',        price:9.5,  rating:8.9, pts:84, atk:80, def:70},
+  {id:57, name:'Верратті',    club:'Аль-Арабі',  pos:'MID', league:'UCL',        price:8.0,  rating:8.7, pts:78, atk:82, def:70},
+  {id:58, name:'Декланд Райс',club:'Арсенал',    pos:'MID', league:'EPL',        price:9.0,  rating:8.8, pts:80, atk:72, def:80},
+  {id:59, name:'Камавінга',   club:'Реал Мадрид',pos:'MID', league:'LaLiga',     price:8.5,  rating:8.7, pts:78, atk:75, def:76},
+  {id:60, name:'Белінгем',    club:'Реал Мадрид',pos:'MID', league:'LaLiga',     price:14.0, rating:9.5, pts:105,atk:92, def:72},
+  {id:61, name:'Малиновський',club:'Аталанта',   pos:'MID', league:'SerieA',     price:9.0,  rating:8.4, pts:80, atk:86, def:60},
+  {id:62, name:'Мудрик',      club:'Челсі',      pos:'MID', league:'EPL',        price:10.5, rating:8.0, pts:68, atk:83, def:48},
+  {id:63, name:'Судаков',     club:'Шахтар',     pos:'MID', league:'UPL',        price:8.0,  rating:8.3, pts:74, atk:85, def:60},
+  {id:64, name:'Ярмоленко',   club:'Динамо',     pos:'MID', league:'UPL',        price:7.0,  rating:8.0, pts:68, atk:82, def:50},
+  {id:65, name:'Шапаренко',   club:'Динамо',     pos:'MID', league:'UPL',        price:5.5,  rating:7.6, pts:52, atk:75, def:56},
+  {id:66, name:'Рабьо',       club:'Ман Юнайтед',pos:'MID', league:'EPL',        price:8.0,  rating:8.2, pts:72, atk:76, def:70},
+  {id:67, name:'Тьюрам',      club:'Інтер',      pos:'MID', league:'SerieA',     price:7.5,  rating:8.1, pts:68, atk:74, def:65},
+  {id:68, name:'Науель Моліна',club:'Атлетіко',  pos:'MID', league:'LaLiga',     price:7.0,  rating:8.0, pts:65, atk:73, def:68},
+  {id:69, name:'Мусіала',     club:'Баварія',    pos:'MID', league:'Bundesliga', price:12.0, rating:9.3, pts:95, atk:91, def:65},
+  {id:70, name:'Гюндоган',    club:'Барселона',  pos:'MID', league:'LaLiga',     price:8.5,  rating:8.7, pts:80, atk:83, def:71},
+  {id:71, name:'Зіркзі',      club:'Манч. Юн.',  pos:'MID', league:'EPL',        price:9.5,  rating:8.5, pts:77, atk:84, def:55},
+
+  // ===== FORWARDS =====
+  {id:80, name:'Мбаппе',      club:'Реал Мадрид',pos:'FWD', league:'LaLiga',     price:20.0, rating:9.8, pts:118,atk:97, def:38},
+  {id:81, name:'Беллінгем FWD',club:'Реал Мадрид',pos:'FWD',league:'LaLiga',     price:15.0, rating:9.4, pts:100,atk:93, def:40},
+  {id:82, name:'Ерлінг Гааланд',club:'Ман Сіті', pos:'FWD', league:'EPL',        price:18.0, rating:9.9, pts:122,atk:98, def:25},
+  {id:83, name:'Карім Бензема',club:'Аль-Іттіхад',pos:'FWD',league:'UCL',        price:12.0, rating:9.2, pts:95, atk:92, def:32},
+  {id:84, name:'Левандовський',club:'Барселона',  pos:'FWD', league:'LaLiga',     price:14.0, rating:9.3, pts:98, atk:94, def:28},
+  {id:85, name:'Вінісіус Jr', club:'Реал Мадрид',pos:'FWD', league:'LaLiga',     price:16.0, rating:9.6, pts:110,atk:95, def:40},
+  {id:86, name:'Кіліан Мбаппе',club:'Реал Мадрид',pos:'FWD',league:'LaLiga',     price:20.0, rating:9.8, pts:115,atk:97, def:36},
+  {id:87, name:'Маркус Рашфорд',club:'Ман Юн.',  pos:'FWD', league:'EPL',        price:10.5, rating:8.5, pts:78, atk:84, def:38},
+  {id:88, name:'Харрі Кейн',  club:'Баварія',    pos:'FWD', league:'Bundesliga', price:15.5, rating:9.5, pts:108,atk:96, def:30},
+  {id:89, name:'Мохамед Салах',club:'Ліверпуль', pos:'FWD', league:'EPL',        price:16.0, rating:9.6, pts:112,atk:96, def:40},
+  {id:90, name:'Садіо Мане',  club:'Аль-Наср',   pos:'FWD', league:'UCL',        price:9.0,  rating:8.5, pts:78, atk:86, def:42},
+  {id:91, name:'Луїс Діас',   club:'Ліверпуль',  pos:'FWD', league:'EPL',        price:10.0, rating:8.7, pts:82, atk:87, def:38},
+  {id:92, name:'Рафаель Леао',club:'Мілан',       pos:'FWD', league:'SerieA',     price:13.0, rating:9.1, pts:90, atk:91, def:38},
+  {id:93, name:'Лаутаро Мартінес',club:'Інтер',  pos:'FWD', league:'SerieA',     price:13.5, rating:9.2, pts:92, atk:92, def:30},
+  {id:94, name:'Антуан Грізманн',club:'Атлетіко',pos:'FWD', league:'LaLiga',     price:11.5, rating:9.0, pts:88, atk:90, def:45},
+  {id:95, name:'Ямаль',       club:'Барселона',  pos:'FWD', league:'LaLiga',     price:16.0, rating:9.6, pts:108,atk:94, def:42},
+  {id:96, name:'Довбик',      club:'Рома',        pos:'FWD', league:'SerieA',     price:12.0, rating:8.7, pts:94, atk:91, def:28},
+  {id:97, name:'Яремчук',     club:'Бенфіка',     pos:'FWD', league:'UCL',        price:9.5,  rating:8.2, pts:77, atk:85, def:35},
+  {id:98, name:'Циганков',    club:'Жирона',      pos:'FWD', league:'LaLiga',     price:8.0,  rating:7.8, pts:60, atk:79, def:42},
+  {id:99, name:'Ванат',       club:'Шахтар',      pos:'FWD', league:'UPL',        price:6.0,  rating:7.4, pts:49, atk:74, def:36},
+  {id:100,name:'Дусан Влахович',club:'Ювентус',  pos:'FWD', league:'SerieA',     price:12.5, rating:9.0, pts:88, atk:90, def:28},
+  {id:101,name:'Верт Гакпо',  club:'Ліверпуль',  pos:'FWD', league:'EPL',        price:9.5,  rating:8.6, pts:80, atk:86, def:38},
+  {id:102,name:'Осіхен',      club:'ПСЖ',         pos:'FWD', league:'Ligue1',     price:14.0, rating:9.2, pts:96, atk:93, def:26},
+  {id:103,name:'Демеле',      club:'ПСЖ',         pos:'FWD', league:'Ligue1',     price:10.5, rating:8.8, pts:82, atk:88, def:40},
+  {id:104,name:'Ніколас Жексон',club:'Челсі',    pos:'FWD', league:'EPL',        price:9.0,  rating:8.4, pts:74, atk:85, def:30},
+];
+
+// Remove duplicate Mbappe entry
+const PLAYERS_DEDUPED = PLAYERS.filter((p,i,arr) => arr.findIndex(x=>x.id===p.id)===i);
+
+const OPPONENTS = [
+  {name:'Збірна Польщі',  atk:72,def:70, bg:'#dc143c', logo:'PL'},
+  {name:'Збірна Франції', atk:92,def:90, bg:'#002395', logo:'FR'},
+  {name:'Збірна Англії',  atk:88,def:86, bg:'#cf081f', logo:'EN'},
+  {name:'Збірна Туреччини',atk:76,def:74,bg:'#e30a17', logo:'TR'},
+  {name:'Збірна Португалії',atk:89,def:84,bg:'#006600',logo:'PT'},
+  {name:'Збірна Іспанії', atk:91,def:88, bg:'#aa151b', logo:'ES'},
+  {name:'Збірна Словаччини',atk:66,def:68,bg:'#005BBB',logo:'SK'},
+  {name:'Збірна Румунії', atk:68,def:67, bg:'#002B7F', logo:'RO'},
+  {name:'Збірна Хорватії',atk:80,def:78, bg:'#171796', logo:'HR'},
+  {name:'Збірна Нідерландів',atk:86,def:82,bg:'#FF6600',logo:'NL'},
+];
+
+const FORMATIONS = {
+  '4-3-3':  [{pos:'GK',count:1},{pos:'DEF',count:4},{pos:'MID',count:3},{pos:'FWD',count:3}],
+  '4-4-2':  [{pos:'GK',count:1},{pos:'DEF',count:4},{pos:'MID',count:4},{pos:'FWD',count:2}],
+  '3-5-2':  [{pos:'GK',count:1},{pos:'DEF',count:3},{pos:'MID',count:5},{pos:'FWD',count:2}],
+  '5-3-2':  [{pos:'GK',count:1},{pos:'DEF',count:5},{pos:'MID',count:3},{pos:'FWD',count:2}],
+  '4-2-3-1':[{pos:'GK',count:1},{pos:'DEF',count:4},{pos:'MID',count:5},{pos:'FWD',count:1}],
+};
+const POS_COLORS={GK:'#e8b84b',DEF:'#3b82f6',MID:'#8b5cf6',FWD:'#ef4444'};
+const POS_UA={GK:'ВРТ',DEF:'ЗАХ',MID:'ПЗ',FWD:'НАП'};
+const BUDGET=200;
+
+let currentFormation='4-3-3';
+let squad={};
+let captain=null;
+let currentFilter='all';
+let currentLeague='all';
+let currentSort='name';
+let selectedSlot=null;
+let matchHistory=[];
+let selectedOpponent=OPPONENTS[0];
+
+function getSlots(){
+  const slots=[];
+  FORMATIONS[currentFormation].forEach(row=>{
+    for(let i=0;i<row.count;i++) slots.push({pos:row.pos,key:row.pos+'-'+i});
+  });
+  return slots;
+}
+
+function stars(r){
+  const full=Math.min(5,Math.max(0,Math.round(r-6)));
+  return '<span class="stars">'+Array.from({length:5},(_,i)=>`<span class="star${i<full?' on':''}">\u2605</span>`).join('')+'</span>';
+}
+
+function renderField(){
+  const fc=document.getElementById('fieldContent');
+  fc.innerHTML='';
+  const rows=FORMATIONS[currentFormation].map(r=>{
+    const rowDiv=document.createElement('div');
+    rowDiv.className='fm-row';
+    for(let i=0;i<r.count;i++){
+      const key=r.pos+'-'+i;
+      const pid=squad[key];
+      const p=pid?PLAYERS_DEDUPED.find(x=>x.id===pid):null;
+      const slot=document.createElement('div');
+      slot.className='player-slot';
+      const circle=document.createElement('div');
+      circle.className='player-circle '+(p?(r.pos==='GK'?'gk':'filled'):'empty');
+      if(p&&captain===p.id) circle.classList.add('captain-c');
+      if(p){
+        circle.textContent=p.name.substring(0,2);
+        const badge=document.createElement('div');
+        badge.className='pos-badge pos-'+r.pos.toLowerCase();
+        badge.textContent=POS_UA[r.pos];
+        circle.appendChild(badge);
+      } else {
+        circle.innerHTML='+';
+      }
+      const name=document.createElement('div');
+      name.className='player-name';
+      name.textContent=p?p.name:POS_UA[r.pos];
+      const price=document.createElement('div');
+      price.className='player-price';
+      price.textContent=p?'$'+p.price+'M':'+';
+      slot.appendChild(circle);slot.appendChild(name);slot.appendChild(price);
+      slot.onclick=p?()=>showPlayerModal(p,key):()=>openTransferFor(key,r.pos);
+      rowDiv.appendChild(slot);
+    }
+    return rowDiv;
+  });
+  rows.slice().reverse().forEach(r=>fc.appendChild(r));
+  updateStats();
+}
+
+function openTransferFor(key,pos){
+  selectedSlot={key,pos};
+  filterPos(pos,document.querySelector('.filter-btn[data-pos="'+pos+'"]'));
+  filterLeague('all',document.querySelector('.league-btn[data-league="all"]'));
+}
+
+function filterPos(pos,btn){
+  currentFilter=pos;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderPlayerList();
+}
+
+function filterLeague(league,btn){
+  currentLeague=league;
+  document.querySelectorAll('.league-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderPlayerList();
+}
+
+function setSort(s,btn){
+  currentSort=s;
+  document.querySelectorAll('.sort-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  renderPlayerList();
+}
+
+function renderPlayerList(){
+  const list=document.getElementById('playerList');
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  list.innerHTML='';
+  let filtered=PLAYERS_DEDUPED.filter(p=>
+    (currentFilter==='all'||p.pos===currentFilter)&&
+    (currentLeague==='all'||p.league===currentLeague)&&
+    (p.name.toLowerCase().includes(q)||p.club.toLowerCase().includes(q))
+  );
+  filtered.sort((a,b)=>{
+    if(currentSort==='price') return b.price-a.price;
+    if(currentSort==='rating') return b.rating-a.rating;
+    if(currentSort==='pts') return b.pts-a.pts;
+    return a.name.localeCompare(b.name,'uk');
+  });
+  if(!filtered.length){
+    list.innerHTML='<div style="font-size:12px;color:var(--text3);padding:10px 0;text-align:center">Гравців не знайдено</div>';
+    return;
+  }
+  filtered.forEach(p=>{
+    const inSquad=Object.values(squad).includes(p.id);
+    const item=document.createElement('div');
+    item.className='pl-item';
+    const av=document.createElement('div');
+    av.className='pl-avatar';
+    av.style.background=POS_COLORS[p.pos]+'22';
+    av.style.color=POS_COLORS[p.pos];
+    av.textContent=POS_UA[p.pos];
+    const lc=LEAGUE_COLORS[p.league]||'#555';
+    const info=document.createElement('div');
+    info.className='pl-info';
+    info.innerHTML=`<div class="pl-name">${p.name}</div><div class="pl-meta"><span class="league-dot" style="background:${lc}"></span>${p.club} · ${LEAGUE_NAMES[p.league]||p.league}</div>`;
+    const price=document.createElement('div');
+    price.className='pl-price';
+    price.textContent='$'+p.price+'M';
+    const addBtn=document.createElement('button');
+    addBtn.className='pl-add';
+    if(inSquad){addBtn.innerHTML='✓';addBtn.disabled=true;}
+    else{addBtn.innerHTML='+';addBtn.onclick=()=>addPlayer(p);}
+    item.appendChild(av);item.appendChild(info);item.appendChild(price);item.appendChild(addBtn);
+    list.appendChild(item);
+  });
+}
+
+function addPlayer(p){
+  const spent=Object.values(squad).reduce((s,id)=>{const pl=PLAYERS_DEDUPED.find(x=>x.id===id);return s+(pl?pl.price:0);},0);
+  if(p.price>BUDGET-spent){alert('Недостатньо бюджету для '+p.name+'!\nЗалишок: $'+(BUDGET-spent).toFixed(1)+'M');return;}
+  if(selectedSlot){
+    if(p.pos!==selectedSlot.pos){alert('Ця позиція: '+POS_UA[selectedSlot.pos]+'. Обери '+POS_UA[selectedSlot.pos]+'!');return;}
+    squad[selectedSlot.key]=p.id;selectedSlot=null;
+  } else {
+    const slots=getSlots().filter(s=>s.pos===p.pos&&!squad[s.key]);
+    if(!slots.length){alert('Немає вільних місць для '+POS_UA[p.pos]);return;}
+    squad[slots[0].key]=p.id;
+  }
+  renderField();renderPlayerList();saveToStorage();
+}
+
+function showPlayerModal(p,key){
+  document.getElementById('modalName').textContent=p.name;
+  const isCap=captain===p.id;
+  const lc=LEAGUE_COLORS[p.league]||'#555';
+  document.getElementById('modalBody').innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:.9rem">
+      <div style="width:46px;height:46px;border-radius:50%;background:${POS_COLORS[p.pos]}22;color:${POS_COLORS[p.pos]};display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;font-family:'Syne',sans-serif">${p.name.substring(0,2)}</div>
+      <div>
+        <div style="font-size:12px;color:var(--text2)"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${lc};margin-right:4px;vertical-align:middle"></span>${p.club} · ${LEAGUE_NAMES[p.league]||p.league}</div>
+        <div style="font-size:15px;font-weight:600;color:var(--gold);font-family:'Syne',sans-serif">$${p.price}M</div>
+      </div>
+    </div>
+    <div class="stat-row"><span class="stat-label">Позиція</span><span class="stat-val">${POS_UA[p.pos]}</span></div>
+    <div class="stat-row"><span class="stat-label">Рейтинг</span><span class="stat-val">${stars(p.rating)} ${p.rating}</span></div>
+    <div class="stat-row"><span class="stat-label">Очки</span><span class="stat-val">${p.pts}${isCap?' × 1.5 = '+Math.round(p.pts*1.5):''}</span></div>
+    <div class="stat-row"><span class="stat-label">Атака</span><span class="stat-val">
+      <div class="progress-bar" style="width:80px;display:inline-block;vertical-align:middle;margin-right:6px"><div class="progress-fill" style="width:${p.atk}%;background:var(--red)"></div></div>${p.atk}
+    </span></div>
+    <div class="stat-row"><span class="stat-label">Захист</span><span class="stat-val">
+      <div class="progress-bar" style="width:80px;display:inline-block;vertical-align:middle;margin-right:6px"><div class="progress-fill" style="width:${p.def}%;background:var(--blue)"></div></div>${p.def}
+    </span></div>
+    <button class="captain-btn${isCap?' active-cap':''}" onclick="setCaptain(${p.id})">${isCap?'👑 Капітан (зняти)':'Призначити капітаном (+50% очок)'}</button>
+    <button class="remove-btn" onclick="removePlayer('${key}')">🗑 Видалити з команди</button>
+  `;
+  document.getElementById('playerModal').classList.add('open');
+}
+
+function setCaptain(id){captain=captain===id?null:id;closeModal();renderField();renderPlayerList();saveToStorage();}
+function removePlayer(key){
+  const pid=squad[key];if(captain===pid)captain=null;
+  delete squad[key];closeModal();renderField();renderPlayerList();saveToStorage();
+}
+function closeModal(){document.getElementById('playerModal').classList.remove('open')}
+
+function setFormation(f,btn){
+  currentFormation=f;squad={};captain=null;
+  document.querySelectorAll('.fmn-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderField();renderPlayerList();saveToStorage();
+}
+
+function updateStats(){
+  const ids=Object.values(squad);
+  const players=ids.map(id=>PLAYERS_DEDUPED.find(p=>p.id===id)).filter(Boolean);
+  const spent=players.reduce((s,p)=>s+p.price,0);
+  const len=players.length;
+  const avgRating=len?(players.reduce((s,p)=>s+p.rating,0)/len).toFixed(1):'—';
+  const avgAtk=len?Math.round(players.reduce((s,p)=>s+p.atk,0)/len):'—';
+  const avgDef=len?Math.round(players.reduce((s,p)=>s+p.def,0)/len):'—';
+  const totalSlots=getSlots().length;
+  let pts=players.reduce((s,p)=>s+p.pts,0);
+  if(captain){const cp=players.find(p=>p.id===captain);if(cp)pts+=Math.round(cp.pts*0.5);}
+  document.getElementById('statPlayers').textContent=len+' / '+totalSlots;
+  document.getElementById('statSpent').textContent='$'+spent.toFixed(1)+'M';
+  document.getElementById('statRating').textContent=avgRating;
+  document.getElementById('statAtk').textContent=avgAtk;
+  document.getElementById('statDef').textContent=avgDef;
+  document.getElementById('budgetLeft').textContent='$'+(BUDGET-spent).toFixed(1)+'M';
+  document.getElementById('totalPoints').textContent=pts;
+  document.getElementById('headerRating').textContent=avgRating;
+  document.getElementById('headerSubtitle').textContent=len+' / '+totalSlots+' гравців · '+(BUDGET-spent).toFixed(1)+'M бюджет';
+  updateStatsTab(players,len,spent,avgRating,pts,avgAtk,avgDef);
+  updateMatchTab(avgAtk,avgDef,len,totalSlots);
+}
+
+function updateStatsTab(players,len,spent,avgRating,pts,avgAtk,avgDef){
+  document.getElementById('s-pts').textContent=pts;
+  document.getElementById('s-count').textContent=len+'/11';
+  document.getElementById('s-rating').textContent=avgRating;
+  document.getElementById('s-atk').textContent=avgAtk==='—'?'—':avgAtk;
+  document.getElementById('s-def').textContent=avgDef==='—'?'—':avgDef;
+  document.getElementById('s-spent').textContent='$'+spent.toFixed(1)+'M';
+
+  const posCounts={GK:0,DEF:0,MID:0,FWD:0};
+  players.forEach(p=>posCounts[p.pos]++);
+  const maxP=Math.max(...Object.values(posCounts),1);
+  document.getElementById('posBalance').innerHTML=Object.entries(posCounts).map(([pos,cnt])=>
+    `<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:3px"><span>${POS_UA[pos]}</span><span style="font-weight:500;color:var(--text)">${cnt}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.round(cnt/maxP*100)}%;background:${POS_COLORS[pos]}"></div></div></div>`
+  ).join('');
+
+  const leagueCounts={};
+  players.forEach(p=>leagueCounts[p.league]=(leagueCounts[p.league]||0)+1);
+  const maxL=Math.max(...Object.values(leagueCounts),1);
+  document.getElementById('leagueBalance').innerHTML=Object.entries(leagueCounts).sort((a,b)=>b[1]-a[1]).map(([lg,cnt])=>
+    `<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:3px"><span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${LEAGUE_COLORS[lg]||'#555'};margin-right:4px;vertical-align:middle"></span>${LEAGUE_NAMES[lg]||lg}</span><span style="font-weight:500;color:var(--text)">${cnt}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.round(cnt/maxL*100)}%;background:${LEAGUE_COLORS[lg]||'#888'}"></div></div></div>`
+  ).join('')||'<div style="font-size:12px;color:var(--text3)">Немає гравців</div>';
+
+  const top=[...players].sort((a,b)=>b.pts-a.pts).slice(0,5);
+  document.getElementById('topPlayers').innerHTML=top.length?top.map(p=>
+    `<div class="stat-row"><span class="stat-label" style="display:flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:50%;background:${POS_COLORS[p.pos]};display:inline-block;flex-shrink:0"></span>${p.name}</span><span class="stat-val">${p.pts} оч.</span></div>`
+  ).join(''):'<div style="font-size:12px;color:var(--text3);padding:6px 0">Додай гравців</div>';
+
+  const clubs={};
+  players.forEach(p=>clubs[p.club]=(clubs[p.club]||0)+1);
+  document.getElementById('clubStats').innerHTML=Object.entries(clubs).sort((a,b)=>b[1]-a[1]).map(([club,cnt])=>
+    `<div class="stat-row"><span class="stat-label">${club}</span><span class="stat-val">${cnt} гр.</span></div>`
+  ).join('')||'<div style="font-size:12px;color:var(--text3);padding:6px 0">Немає гравців</div>';
+}
+
+function updateMatchTab(avgAtk,avgDef,len,totalSlots){
+  const ready=len>=totalSlots;
+  document.getElementById('simBtn').disabled=!ready;
+  document.getElementById('matchInfo').textContent=ready?'Команда готова! Обери суперника та зіграй.':'Гравців: '+len+'/'+totalSlots+'. Заповни склад щоб зіграти.';
+  if(avgAtk!=='—'){
+    document.getElementById('atkBar').style.width=avgAtk+'%';
+    document.getElementById('atkBarVal').textContent=avgAtk;
+    document.getElementById('defBar').style.width=avgDef+'%';
+    document.getElementById('defBarVal').textContent=avgDef;
+  }
+}
+
+function renderOpponents(){
+  document.getElementById('opponentList').innerHTML=OPPONENTS.map((o,i)=>`
+    <div class="opp-card${selectedOpponent===o?' selected':''}" onclick="selectOpponent(${i})">
+      <div class="opp-logo" style="background:${o.bg}22;color:${o.bg}">${o.logo}</div>
+      <div>
+        <div style="font-size:12px;font-weight:500">${o.name}</div>
+        <div style="font-size:10px;color:var(--text2)">Атк ${o.atk} · Зах ${o.def}</div>
+      </div>
+      ${selectedOpponent===o?'<span style="margin-left:auto;color:var(--gold);font-size:11px">✓</span>':''}
+    </div>`).join('');
+}
+
+function selectOpponent(i){selectedOpponent=OPPONENTS[i];renderOpponents();}
+
+function simulateMatch(){
+  const ids=Object.values(squad);
+  const players=ids.map(id=>PLAYERS_DEDUPED.find(p=>p.id===id)).filter(Boolean);
+  const myAtk=Math.round(players.reduce((s,p)=>s+p.atk,0)/players.length);
+  const myDef=Math.round(players.reduce((s,p)=>s+p.def,0)/players.length);
+  const opp=selectedOpponent;
+  const atkAdv=(myAtk-opp.def)/20;
+  const defAdv=(myDef-opp.atk)/20;
+  const myGoals=Math.max(0,Math.round(1.5+atkAdv+Math.random()*2.5-1));
+  const oppGoals=Math.max(0,Math.round(1.5-defAdv+Math.random()*2.5-1));
+  document.getElementById('matchScore').style.display='block';
+  document.getElementById('matchScore').textContent='Україна '+myGoals+' : '+oppGoals+' '+opp.logo;
+
+  const events=[];
+  const scorers=players.filter(p=>p.pos==='FWD'||p.pos==='MID');
+  const defenders=players.filter(p=>p.pos==='DEF');
+  for(let i=0;i<myGoals;i++){
+    const sc=scorers.length?scorers[Math.floor(Math.random()*scorers.length)]:players[0];
+    const min=Math.floor(Math.random()*85)+5;
+    const assist=scorers.length>1?scorers[Math.floor(Math.random()*scorers.length)]:null;
+    events.push({min,icon:'⚽',text:(sc?sc.name:'Гравець')+' — ГОЛ!'+(assist&&assist!==sc?' (пас: '+assist.name+')':'')});
+  }
+  for(let i=0;i<oppGoals;i++){
+    events.push({min:Math.floor(Math.random()*85)+5,icon:'⚽',text:opp.name.replace('Збірна ','')+' — гол суперника'});
+  }
+  const ycs=Math.floor(Math.random()*2);
+  for(let i=0;i<ycs;i++){
+    const pl=players[Math.floor(Math.random()*players.length)];
+    events.push({min:Math.floor(Math.random()*90)+1,icon:'🟨',text:(pl?pl.name:'')+' — жовта картка'});
+  }
+  if(defenders.length&&Math.random()>.7){
+    const def=defenders[Math.floor(Math.random()*defenders.length)];
+    events.push({min:Math.floor(Math.random()*90)+1,icon:'🛡',text:def.name+' — відбив атаку'});
+  }
+  events.sort((a,b)=>a.min-b.min);
+  document.getElementById('eventsLog').innerHTML=events.map(e=>
+    `<div class="event-row"><span class="event-min">${e.min}'</span><span>${e.icon}</span><span>${e.text}</span></div>`
+  ).join('');
+
+  const result=myGoals>oppGoals?'Перемога':myGoals===oppGoals?'Нічия':'Поразка';
+  matchHistory.unshift({home:myGoals,away:oppGoals,opp:opp.name,result,logo:opp.logo});
+  if(matchHistory.length>8)matchHistory.pop();
+  renderMatchHistory();saveToStorage();
+}
+
+function renderMatchHistory(){
+  const el=document.getElementById('matchHistory');
+  if(!matchHistory.length){el.innerHTML='<div style="font-size:12px;color:var(--text3)">Ще не зіграно жодного матчу</div>';return;}
+  el.innerHTML=matchHistory.map(m=>{
+    const cls=m.result==='Перемога'?'win':m.result==='Поразка'?'loss':'draw';
+    return `<div class="match-result-row"><span style="color:var(--text2)">${m.opp.replace('Збірна ','')}</span><span><span class="${cls}">${m.home}:${m.away}</span> <span style="font-size:10px;color:var(--text3)">${m.result}</span></span></div>`;
+  }).join('');
+}
+
+function switchTab(name,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function saveToStorage(){
+  try{
+    localStorage.setItem('fm2_squad',JSON.stringify(squad));
+    localStorage.setItem('fm2_formation',currentFormation);
+    localStorage.setItem('fm2_captain',captain??'');
+    localStorage.setItem('fm2_history',JSON.stringify(matchHistory));
+  }catch(e){}
+}
+
+function loadFromStorage(){
+  try{
+    const s=localStorage.getItem('fm2_squad');
+    const f=localStorage.getItem('fm2_formation');
+    const c=localStorage.getItem('fm2_captain');
+    const h=localStorage.getItem('fm2_history');
+    if(s)squad=JSON.parse(s);
+    if(f){currentFormation=f;document.querySelectorAll('.fmn-btn').forEach(b=>b.classList.toggle('active',b.textContent===f));}
+    if(c&&c!=='')captain=parseInt(c);
+    if(h)matchHistory=JSON.parse(h);
+  }catch(e){}
+}
+
+loadFromStorage();
+renderField();
+renderPlayerList();
+renderOpponents();
+renderMatchHistory();
+</script>
+</body>
+</html>
